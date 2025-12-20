@@ -1,0 +1,106 @@
+*{
+  font-family: 'Segoe UI', sans-serif;
+  box-sizing:border-box;
+}
+
+body{
+  margin:0;
+  background:#fff;
+  color:#222;
+}
+
+section{display:none;padding:20px;}
+
+.home{display:block;text-align:center;}
+
+.home h1{
+  font-size:34px;
+  margin-top:20px;
+}
+.home span{color:#ff7a00;}
+
+.pill{
+  display:inline-block;
+  padding:10px 25px;
+  background:#ffe5d0;
+  color:#ff7a00;
+  border-radius:30px;
+  margin:20px 0;
+}
+
+.grid{
+  display:grid;
+  grid-template-columns:repeat(2,1fr);
+  gap:15px;
+}
+
+.box{
+  background:#fff;
+  padding:20px;
+  border-radius:16px;
+  box-shadow:0 4px 10px rgba(0,0,0,0.1);
+  cursor:pointer;
+}
+
+.box h3{margin:10px 0 5px;}
+
+.impact{
+  margin-top:25px;
+  background:linear-gradient(135deg,#ff7a00,#ff9a3c);
+  color:white;
+  padding:25px;
+  border-radius:20px;
+}
+
+.page h2{text-align:center;}
+
+form{
+  max-width:400px;
+  margin:auto;
+}
+
+input,select,button{
+  width:100%;
+  padding:12px;
+  margin-top:10px;
+  border-radius:12px;
+  border:1px solid #ccc;
+}
+
+button{
+  background:#ff7a00;
+  color:white;
+  border:none;
+}
+
+#map{
+  height:300px;
+  border-radius:15px;
+  margin:15px 0;
+}
+
+.donors{
+  display:flex;
+  gap:15px;
+  overflow-x:auto;
+}
+
+.donor-card{
+  min-width:260px;
+  background:#fff;
+  border-radius:15px;
+  box-shadow:0 4px 10px rgba(0,0,0,0.1);
+}
+
+.donor-card img{
+  width:100%;
+  border-radius:15px 15px 0 0;
+}
+
+.feedback{
+  background:#f7f7f7;
+  padding:15px;
+  border-radius:12px;
+  margin:10px auto;
+  max-width:350px;
+}

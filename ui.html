@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>SurplusServe</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+
+<link rel="stylesheet" href="ui.css">
+
+<!-- Add Firebase CDN scripts -->
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-firestore.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-analytics.js"></script>
+</head>
+<body>
+
+<!-- HOME -->
+<section id="landing" class="home">
+  <h1>Surplus<span>Serve</span></h1>
+  <p>Reducing Food Waste By Delivering Surplus Meals To Communities In Need</p>
+  <div class="pill">Fight Food Waste ✦ End Hunger</div>
+
+  <h2>Get Started</h2>
+
+  <div class="grid">
+    <div class="box" onclick="show('donor')">
+      🍱
+      <h3>Donate Food</h3>
+      <p>List Surplus Meals</p>
+    </div>
+    <div class="box" onclick="openReceiver()">
+      🧑‍🤝‍🧑
+      <h3>Receive Food</h3>
+      <p>Find Donations Nearby</p>
+    </div>
+    <div class="box">
+      📍
+      <h3>Find Locations</h3>
+      <p>Shelters & Food Banks</p>
+    </div>
+    <div class="box">
+      📊
+      <h3>Impact Tracker</h3>
+      <p>View Contribution</p>
+    </div>
+    <div class="box">
+      📅
+      <h3>Schedule Pickup</h3>
+      <p>Coordinate Delivery</p>
+    </div>
+    <div class="box" onclick="show('admin')">
+      🛡
+      <h3>Administrator</h3>
+      <p>Feedback & Control</p>
+    </div>
+  </div>
+
+  <div class="impact">
+    <h4>Total Impact</h4>
+    <h1>12,847 Meals Saved</h1>
+    <p>Equivalent to 8.2T CO₂ Reduced</p>
+  </div>
+</section>
+
+<!-- DONOR -->
+<section id="donor" class="page" style="display:none">
+  <h2>Donate Food</h2>
+
+  <form>
+    <input id="donorName" placeholder="Donor Name">
+    <input id="phone" placeholder="Phone Number">
+    <input id="location" placeholder="Event / Location">
+
+    <select id="foodType">
+      <option>Meals</option>
+      <option>Dairy</option>
+      <option>Supper Meals</option>
+    </select>
+
+    <input id="quantity" type="number" placeholder="Quantity">
+
+    <select id="delivery">
+      <option>Delivery Partner Needed - Yes</option>
+      <option>Delivery Partner Needed - No</option>
+    </select>
+
+    <input id="photo" type="file">
+
+    <!-- ✅ CORRECT BUTTON -->
+    <button type="button" onclick="saveDonation()">
+      Schedule Donation
+    </button>
+  </form>
+</section>
+
+<!-- RECEIVER -->
+<section id="receiver" class="page" style="display:none">
+  <h2>Nearby Food (Live)</h2>
+  <p>Live Radius: 5 km</p>
+
+  <div id="map"></div>
+
+  <div class="donors">
+    <div class="donor-card">
+      <img src="https://via.placeholder.com/300x160?text=Meals">
+      <h4>Wedding Hall</h4>
+      <p>Food: Meals</p>
+      <p>Delivery: Yes</p>
+    </div>
+  </div>
+</section>
+
+<!-- ADMIN -->
+<section id="admin" class="page" style="display:none">
+  <h2>Admin Dashboard</h2>
+  <div class="feedback">⭐⭐⭐⭐⭐ Easy to donate</div>
+  <div class="feedback">⭐⭐⭐⭐ Fast delivery</div>
+</section>
+
+<!-- Firebase + App Init -->
+<script src="firebase.js"></script>
+
+<!-- MAIN SCRIPT -->
+<script>
+let map, marker, circle;
+
+function show(id){
+  document.querySelectorAll("section").forEach(s=>s.style.display="none");
+  document.getElementById(id).style.display="block";
+}
+
+function openReceiver(){
+  show('receiver');
+  setTimeout(trackLocation,300);
+}
+
+function trackLocation(){
+  navigator.geolocation.watchPosition(p=>{
+    updateMap(p.coords.latitude,p.coords.longitude);
+  });
+}
+
+function updateMap(lat,lng){
+  const loc=[lat,lng];
+  if(!map){
+    map=L.map('map').setView(loc,14);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+    marker=L.marker(loc).addTo(map).bindPopup("You");
+    circle=L.circle(loc,{radius:5000,color:"#ff7a00"}).addTo(map);
+    L.marker([lat+0.01,lng+0.01]).addTo(map).bindPopup("Donor");
+  }else{
+    marker.setLatLng(loc);
+    circle.setLatLng(loc);
+  }
+}
+
+/* ✅ SAVE DONATION FUNCTION */
+function saveDonation(){
+  const donorName = document.getElementById("donorName").value;
+  const phone = document.getElementById("phone").value;
+  const location = document.getElementById("location").value;
+  const foodType = document.getElementById("foodType").value;
+  const quantity = document.getElementById("quantity").value;
+  const delivery = document.getElementById("delivery").value;
+
+  if(!donorName || !phone || !quantity){
+    alert("Please fill all required fields");
+    return;
+  }
+
+  // 🔥 Firebase Firestore (db must be initialized)
+  db.collection("donations").add({
+    donorName,
+    phone,
+    location,
+    foodType,
+    quantity,
+    delivery,
+    createdAt: firebase.firestore.FieldValue.serverTimestamp()
+  })
+  .then(()=>{
+    alert("Donation Scheduled Successfully!");
+    openReceiver();
+  })
+  .catch(err=>{
+    console.error(err);
+    alert("Error saving donation");
+  });
+}
+</script>
+
+</body>
+</html>
