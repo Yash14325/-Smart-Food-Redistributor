@@ -1,196 +1,414 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<title>SurplusServe</title>
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="SurplusServe connects food donors with nearby receivers and delivery volunteers.">
+  <title>SurplusServe | Food Redistribution</title>
 
-<link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css"/>
-<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+  <link rel="preconnect" href="https://unpkg.com">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="ui.css">
 
-<link rel="stylesheet" href="ui.css">
-
-<!-- Add Firebase CDN scripts -->
-<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
-<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-firestore.js"></script>
-<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-analytics.js"></script>
+  <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script defer src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+  <script defer src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+  <script defer src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+  <script defer src="https://www.gstatic.com/firebasejs/8.10.1/firebase-analytics.js"></script>
+  <script defer src="firebase.js"></script>
+  <script defer src="app.js"></script>
 </head>
 <body>
-
-<!-- HOME -->
-<section id="landing" class="home">
-  <h1>Surplus<span>Serve</span></h1>
-  <p>Reducing Food Waste By Delivering Surplus Meals To Communities In Need</p>
-  <div class="pill">Fight Food Waste ✦ End Hunger</div>
-
-  <h2>Get Started</h2>
-
-  <div class="grid">
-    <div class="box" onclick="show('donor')">
-      🍱
-      <h3>Donate Food</h3>
-      <p>List Surplus Meals</p>
-    </div>
-    <div class="box" onclick="openReceiver()">
-      🧑‍🤝‍🧑
-      <h3>Receive Food</h3>
-      <p>Find Donations Nearby</p>
-    </div>
-    <div class="box">
-      📍
-      <h3>Find Locations</h3>
-      <p>Shelters & Food Banks</p>
-    </div>
-    <div class="box">
-      📊
-      <h3>Impact Tracker</h3>
-      <p>View Contribution</p>
-    </div>
-    <div class="box">
-      📅
-      <h3>Schedule Pickup</h3>
-      <p>Coordinate Delivery</p>
-    </div>
-    <div class="box" onclick="show('admin')">
-      🛡
-      <h3>Administrator</h3>
-      <p>Feedback & Control</p>
-    </div>
-  </div>
-
-  <div class="impact">
-    <h4>Total Impact</h4>
-    <h1>12,847 Meals Saved</h1>
-    <p>Equivalent to 8.2T CO₂ Reduced</p>
-  </div>
-</section>
-
-<!-- DONOR -->
-<section id="donor" class="page" style="display:none">
-  <h2>Donate Food</h2>
-
-  <form>
-    <input id="donorName" placeholder="Donor Name">
-    <input id="phone" placeholder="Phone Number">
-    <input id="location" placeholder="Event / Location">
-
-    <select id="foodType">
-      <option>Meals</option>
-      <option>Dairy</option>
-      <option>Supper Meals</option>
-    </select>
-
-    <input id="quantity" type="number" placeholder="Quantity">
-
-    <select id="delivery">
-      <option>Delivery Partner Needed - Yes</option>
-      <option>Delivery Partner Needed - No</option>
-    </select>
-
-    <input id="photo" type="file">
-
-    <!-- ✅ CORRECT BUTTON -->
-    <button type="button" onclick="saveDonation()">
-      Schedule Donation
+  <header class="topbar">
+    <button class="brand" type="button" data-view="landing" aria-label="Open home">
+      <span class="brand-mark">S</span>
+      <span>SurplusServe</span>
     </button>
-  </form>
-</section>
 
-<!-- RECEIVER -->
-<section id="receiver" class="page" style="display:none">
-  <h2>Nearby Food (Live)</h2>
-  <p>Live Radius: 5 km</p>
+    <nav class="nav-actions" aria-label="Primary">
+      <button type="button" data-view="donor">Donate</button>
+      <button type="button" data-view="receiver">Receive</button>
+      <button type="button" data-view="admin">Admin</button>
+    </nav>
 
-  <div id="map"></div>
-
-  <div class="donors">
-    <div class="donor-card">
-      <img src="https://via.placeholder.com/300x160?text=Meals">
-      <h4>Wedding Hall</h4>
-      <p>Food: Meals</p>
-      <p>Delivery: Yes</p>
+    <div class="user-actions">
+      <span id="userLabel">Signed out</span>
+      <button class="ghost-btn compact" type="button" id="logoutButton" hidden>Logout</button>
     </div>
-  </div>
-</section>
+  </header>
 
-<!-- ADMIN -->
-<section id="admin" class="page" style="display:none">
-  <h2>Admin Dashboard</h2>
-  <div class="feedback">⭐⭐⭐⭐⭐ Easy to donate</div>
-  <div class="feedback">⭐⭐⭐⭐ Fast delivery</div>
-</section>
+  <main>
+    <section id="auth" class="view auth-view is-active" aria-labelledby="auth-title">
+      <div class="auth-layout">
+        <div class="auth-copy">
+          <p class="eyebrow">Secure access</p>
+          <h1 id="auth-title">Sign in to manage food rescue operations.</h1>
+          <p class="hero-text">
+            Create a donor or receiver account. Admin access is assigned by the project owner in Firebase.
+          </p>
+        </div>
 
-<!-- Firebase + App Init -->
-<script src="firebase.js"></script>
+        <div class="auth-panel">
+          <div class="auth-tabs" role="tablist" aria-label="Authentication mode">
+            <button class="is-active" type="button" id="showLogin">Login</button>
+            <button type="button" id="showSignup">Sign up</button>
+          </div>
 
-<!-- MAIN SCRIPT -->
-<script>
-let map, marker, circle;
+          <form id="loginForm" class="auth-form" novalidate>
+            <div class="form-row">
+              <label for="loginEmail">Email</label>
+              <input id="loginEmail" name="email" type="email" autocomplete="email" required>
+            </div>
+            <div class="form-row">
+              <label for="loginPassword">Password</label>
+              <input id="loginPassword" name="password" type="password" autocomplete="current-password" required>
+            </div>
+            <button class="primary-btn full-btn" type="submit">Login</button>
+            <button class="ghost-btn full-btn" type="button" id="resetPasswordButton">Reset password</button>
+          </form>
 
-function show(id){
-  document.querySelectorAll("section").forEach(s=>s.style.display="none");
-  document.getElementById(id).style.display="block";
-}
+          <form id="signupForm" class="auth-form" hidden novalidate>
+            <div class="form-row">
+              <label for="signupName">Full name or organization</label>
+              <input id="signupName" name="name" type="text" autocomplete="name" required>
+            </div>
+            <div class="form-row">
+              <label for="signupPhone">Phone</label>
+              <input id="signupPhone" name="phone" type="tel" autocomplete="tel" required>
+            </div>
+            <div class="form-row">
+              <label for="signupEmail">Email</label>
+              <input id="signupEmail" name="email" type="email" autocomplete="email" required>
+            </div>
+            <div class="form-row">
+              <label for="signupPassword">Password</label>
+              <input id="signupPassword" name="password" type="password" autocomplete="new-password" minlength="6" required>
+            </div>
+            <div class="form-row">
+              <label for="signupRole">Account type</label>
+              <select id="signupRole" name="role" required>
+                <option value="donor">Donor</option>
+                <option value="receiver">Receiver</option>
+              </select>
+            </div>
+            <button class="primary-btn full-btn" type="submit">Create account</button>
+          </form>
 
-function openReceiver(){
-  show('receiver');
-  setTimeout(trackLocation,300);
-}
+          <p id="authStatus" class="status-line" role="status" aria-live="polite"></p>
+        </div>
+      </div>
+    </section>
 
-function trackLocation(){
-  navigator.geolocation.watchPosition(p=>{
-    updateMap(p.coords.latitude,p.coords.longitude);
-  });
-}
+    <section id="landing" class="view home-view" aria-labelledby="home-title">
+      <div class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow">AI-enabled social impact platform</p>
+          <h1 id="home-title">Redistribute surplus food to underserved communities.</h1>
+          <p class="hero-text">
+            SurplusServe connects donors, receivers, and delivery volunteers with real-time storage, booking workflows, and intelligent matching support for lower food wastage.
+          </p>
+          <div class="hero-actions">
+            <button class="primary-btn" type="button" data-view="donor">Schedule Donation</button>
+            <button class="secondary-btn" type="button" data-view="receiver">Find Food Nearby</button>
+          </div>
+        </div>
 
-function updateMap(lat,lng){
-  const loc=[lat,lng];
-  if(!map){
-    map=L.map('map').setView(loc,14);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
-    marker=L.marker(loc).addTo(map).bindPopup("You");
-    circle=L.circle(loc,{radius:5000,color:"#ff7a00"}).addTo(map);
-    L.marker([lat+0.01,lng+0.01]).addTo(map).bindPopup("Donor");
-  }else{
-    marker.setLatLng(loc);
-    circle.setLatLng(loc);
-  }
-}
+        <div class="impact-panel" aria-label="Impact summary">
+          <div>
+            <span class="metric" id="mealsSaved">0</span>
+            <span class="metric-label">Meals saved</span>
+          </div>
+          <div>
+            <span class="metric" id="activeDonations">0</span>
+            <span class="metric-label">Active donations</span>
+          </div>
+          <div>
+            <span class="metric" id="deliveryNeeded">0</span>
+            <span class="metric-label">Need delivery</span>
+          </div>
+          <div>
+            <span class="metric" id="completedMeals">0</span>
+            <span class="metric-label">Completed meals</span>
+          </div>
+          <div>
+            <span class="metric" id="co2Reduced">0 kg</span>
+            <span class="metric-label">CO2e reduced</span>
+          </div>
+        </div>
+      </div>
 
-/* ✅ SAVE DONATION FUNCTION */
-function saveDonation(){
-  const donorName = document.getElementById("donorName").value;
-  const phone = document.getElementById("phone").value;
-  const location = document.getElementById("location").value;
-  const foodType = document.getElementById("foodType").value;
-  const quantity = document.getElementById("quantity").value;
-  const delivery = document.getElementById("delivery").value;
+      <div class="quick-grid" aria-label="Quick actions">
+        <button class="action-card" type="button" data-view="donor">
+          <span class="card-icon">+</span>
+          <strong>Donate Food</strong>
+          <small>List surplus meals</small>
+        </button>
+        <button class="action-card" type="button" data-view="receiver">
+          <span class="card-icon">M</span>
+          <strong>Receive Food</strong>
+          <small>See live availability</small>
+        </button>
+        <button class="action-card" type="button" data-view="receiver">
+          <span class="card-icon">L</span>
+          <strong>Find Locations</strong>
+          <small>Shelters and food banks</small>
+        </button>
+        <button class="action-card" type="button" data-view="admin">
+          <span class="card-icon">A</span>
+          <strong>Administrator</strong>
+          <small>Review activity</small>
+        </button>
+      </div>
+    </section>
 
-  if(!donorName || !phone || !quantity){
-    alert("Please fill all required fields");
-    return;
-  }
+    <section id="donor" class="view" aria-labelledby="donor-title">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">Donor intake</p>
+          <h2 id="donor-title">Schedule a food donation</h2>
+        </div>
+        <button class="ghost-btn" type="button" data-view="landing">Back</button>
+      </div>
 
-  // 🔥 Firebase Firestore (db must be initialized)
-  db.collection("donations").add({
-    donorName,
-    phone,
-    location,
-    foodType,
-    quantity,
-    delivery,
-    createdAt: firebase.firestore.FieldValue.serverTimestamp()
-  })
-  .then(()=>{
-    alert("Donation Scheduled Successfully!");
-    openReceiver();
-  })
-  .catch(err=>{
-    console.error(err);
-    alert("Error saving donation");
-  });
-}
-</script>
+      <form id="donationForm" class="form-panel" novalidate>
+        <div class="form-row">
+          <label for="donorName">Donor or organization name</label>
+          <input id="donorName" name="donorName" type="text" autocomplete="organization" required>
+          <span class="field-error" data-error-for="donorName"></span>
+        </div>
 
+        <div class="form-grid">
+          <div class="form-row">
+            <label for="phone">Phone number</label>
+            <input id="phone" name="phone" type="tel" autocomplete="tel" required>
+            <span class="field-error" data-error-for="phone"></span>
+          </div>
+          <div class="form-row">
+            <label for="quantity">Meal quantity</label>
+            <input id="quantity" name="quantity" type="number" min="1" step="1" required>
+            <span class="field-error" data-error-for="quantity"></span>
+          </div>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-row">
+            <label for="foodType">Food type</label>
+            <select id="foodType" name="foodType" required>
+              <option value="Meals">Meals</option>
+              <option value="Rice and curry">Rice and curry</option>
+              <option value="Bakery items">Bakery items</option>
+              <option value="Dairy">Dairy</option>
+              <option value="Packed groceries">Packed groceries</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <label for="safetyStatus">Food safety</label>
+            <select id="safetyStatus" name="safetyStatus" required>
+              <option value="Fresh">Fresh</option>
+              <option value="Packed">Packed</option>
+              <option value="Refrigerated">Refrigerated</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-row">
+            <label for="pickupStart">Pickup starts</label>
+            <input id="pickupStart" name="pickupStart" type="datetime-local">
+            <span class="field-error" data-error-for="pickupStart"></span>
+          </div>
+          <div class="form-row">
+            <label for="pickupEnd">Pickup ends</label>
+            <input id="pickupEnd" name="pickupEnd" type="datetime-local">
+            <span class="field-error" data-error-for="pickupEnd"></span>
+          </div>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-row">
+            <label for="delivery">Delivery partner</label>
+            <select id="delivery" name="delivery" required>
+              <option value="Needed">Needed</option>
+              <option value="Not needed">Not needed</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <label for="storage">Storage note</label>
+            <input id="storage" name="storage" type="text" placeholder="Packed boxes, cold storage, sealed trays">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <label for="location">Pickup location</label>
+          <input id="location" name="location" type="text" autocomplete="street-address" required>
+          <span class="field-error" data-error-for="location"></span>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-row">
+            <label for="donorLat">Latitude</label>
+            <input id="donorLat" name="donorLat" type="number" step="any" placeholder="Auto-filled or manual">
+            <span class="field-error" data-error-for="donorLat"></span>
+          </div>
+          <div class="form-row">
+            <label for="donorLng">Longitude</label>
+            <input id="donorLng" name="donorLng" type="number" step="any" placeholder="Auto-filled or manual">
+            <span class="field-error" data-error-for="donorLng"></span>
+          </div>
+        </div>
+
+        <button class="secondary-btn full-btn" type="button" id="useDonorLocation">Use my current pickup location</button>
+
+        <div class="form-row">
+          <label for="notes">Pickup notes</label>
+          <textarea id="notes" name="notes" rows="3" placeholder="Available time, packaging details, landmark"></textarea>
+        </div>
+
+        <button class="primary-btn" type="submit" id="submitDonation">Schedule Donation</button>
+        <p id="formStatus" class="status-line" role="status" aria-live="polite"></p>
+      </form>
+
+      <div class="table-panel donor-panel">
+        <div class="panel-title">
+          <h3>Donor handoffs</h3>
+          <button class="ghost-btn compact" type="button" id="refreshDonorBoard">Refresh</button>
+        </div>
+        <div id="donorBoard" class="donation-list"></div>
+      </div>
+    </section>
+
+    <section id="receiver" class="view" aria-labelledby="receiver-title">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">Receiver view</p>
+          <h2 id="receiver-title">Nearby food availability</h2>
+        </div>
+        <button class="ghost-btn" type="button" data-view="landing">Back</button>
+      </div>
+
+      <div class="receiver-layout">
+        <div class="map-panel">
+          <div id="map" aria-label="Map showing receiver location and donors"></div>
+          <p id="locationStatus" class="status-line">Location access helps show donations near you.</p>
+        </div>
+
+        <aside class="list-panel">
+          <div class="panel-title">
+            <h3>Recommended donations</h3>
+            <button class="ghost-btn compact" type="button" id="refreshDonations">Refresh</button>
+          </div>
+          <form id="receiverForm" class="receiver-form" novalidate>
+            <div class="form-row">
+              <label for="receiverName">Receiver name</label>
+              <input id="receiverName" name="receiverName" type="text" required>
+            </div>
+            <div class="form-row">
+              <label for="receiverPhone">Receiver phone</label>
+              <input id="receiverPhone" name="receiverPhone" type="tel" required>
+            </div>
+            <div class="form-row">
+              <label for="receiverCommunity">Community or organization</label>
+              <input id="receiverCommunity" name="receiverCommunity" type="text" required>
+            </div>
+            <div class="form-grid compact-grid">
+              <div class="form-row">
+                <label for="beneficiaryCount">People served</label>
+                <input id="beneficiaryCount" name="beneficiaryCount" type="number" min="1" step="1" placeholder="50">
+              </div>
+              <div class="form-row">
+                <label for="urgency">Urgency</label>
+                <select id="urgency" name="urgency">
+                  <option value="High">High</option>
+                  <option value="Medium" selected>Medium</option>
+                  <option value="Low">Low</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-row">
+              <label for="dietaryNeed">Food preference</label>
+              <select id="dietaryNeed" name="dietaryNeed">
+                <option value="Any">Any</option>
+                <option value="Cooked meals">Cooked meals</option>
+                <option value="Groceries">Groceries</option>
+                <option value="Bakery">Bakery</option>
+                <option value="Dairy-free">Dairy-free</option>
+              </select>
+            </div>
+            <div class="form-row">
+              <label for="receiverNeed">Need notes</label>
+              <textarea id="receiverNeed" name="receiverNeed" rows="2" placeholder="People served, urgency, pickup plan"></textarea>
+            </div>
+          </form>
+          <div id="aiBrief" class="ai-brief" aria-live="polite"></div>
+          <div id="donationList" class="donation-list"></div>
+        </aside>
+      </div>
+    </section>
+
+    <section id="admin" class="view" aria-labelledby="admin-title">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">Operations</p>
+          <h2 id="admin-title">Admin dashboard</h2>
+        </div>
+        <button class="ghost-btn" type="button" data-view="landing">Back</button>
+      </div>
+
+      <div class="admin-grid">
+        <div class="stat-card">
+          <span id="adminMeals">0</span>
+          <small>Meals saved</small>
+        </div>
+        <div class="stat-card">
+          <span id="adminDonations">0</span>
+          <small>Total donations</small>
+        </div>
+        <div class="stat-card">
+          <span id="adminDelivery">0</span>
+          <small>Delivery requests</small>
+        </div>
+        <div class="stat-card">
+          <span id="adminBooked">0</span>
+          <small>Booked donations</small>
+        </div>
+        <div class="stat-card">
+          <span id="adminCompleted">0</span>
+          <small>Completed donations</small>
+        </div>
+        <div class="stat-card">
+          <span id="adminImpact">0%</span>
+          <small>Fulfillment rate</small>
+        </div>
+        <div class="stat-card">
+          <span id="adminCo2">0 kg</span>
+          <small>CO2e reduced</small>
+        </div>
+      </div>
+
+      <div class="table-panel">
+        <div class="panel-title">
+          <h3>Donation records</h3>
+          <button class="ghost-btn compact" type="button" id="clearLocalData">Refresh records</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Donor</th>
+                <th>Food</th>
+                <th>Qty</th>
+                <th>Status</th>
+                <th>Receiver</th>
+                <th>Delivery</th>
+                <th>Pickup window</th>
+                <th>Location</th>
+              </tr>
+            </thead>
+            <tbody id="adminRows"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
 </body>
 </html>

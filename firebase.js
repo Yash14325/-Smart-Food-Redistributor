@@ -1,36 +1,53 @@
-// 🔹 Firebase core
-// import { initializeApp } from "firebase/app";
-// import { getAnalytics } from "firebase/analytics";
+(function initFirebase() {
+  const firebaseConfig = {
+    apiKey: "AIzaSyCpY8z_TGXYR1ST674p-5XoBdJWHVBg674",
+    authDomain: "surplusserve-5016e.firebaseapp.com",
+    projectId: "surplusserve-5016e",
+    storageBucket: "surplusserve-5016e.firebasestorage.app",
+    messagingSenderId: "168568660882",
+    appId: "1:168568660882:web:7b104f3b927fc44ca3d74b",
+    measurementId: "G-S65BD2Q6MN"
+  };
 
-// 🔹 Firestore imports (THIS WAS MISSING)
-// import {
-//   getFirestore,
-//   collection,
-//   addDoc,
-//   serverTimestamp
-// } from "firebase/firestore";
+  window.surplusServeFirebase = {
+    app: null,
+    db: null,
+    ready: false,
+    error: null
+  };
 
-// 🔹 Your Firebase config (UNCHANGED)
-const firebaseConfig = {
-  apiKey: "AIzaSyDoafV3a-W-V-RdBW6_Ftu3l4qIs218mMc",
-  authDomain: "smart-21b75.firebaseapp.com",
-  projectId: "smart-21b75",
-  storageBucket: "smart-21b75.firebasestorage.app",
-  messagingSenderId: "611143015994",
-  appId: "1:611143015994:web:4bda58b0ad1ddcc56f1f03",
-  measurementId: "G-VML921F2LD"
-};
+  if (!window.firebase) {
+    window.surplusServeFirebase.error = "Firebase SDK did not load.";
+    return;
+  }
 
-// 🔹 Initialize Firebase with error handling
-let app, analytics, db;
-try {
-  app = firebase.initializeApp(firebaseConfig);
-  analytics = firebase.analytics(app);
-  db = firebase.firestore(app);
-  console.log("Firebase initialized successfully!");
-} catch (error) {
-  console.error("Firebase initialization failed:", error);
-}
+  try {
+    const existingApp = firebase.apps && firebase.apps.length ? firebase.apps[0] : null;
+    const app = existingApp || firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore(app);
+    db.settings({
+      experimentalForceLongPolling: true,
+      merge: true
+    });
+    const auth = firebase.auth ? firebase.auth(app) : null;
 
-// Attach to window for non-module scripts
-window.db = db;
+    window.surplusServeFirebase = {
+      app,
+      db,
+      auth,
+      ready: true,
+      error: null
+    };
+
+    if (firebase.analytics && firebaseConfig.measurementId) {
+      try {
+        firebase.analytics(app);
+      } catch (analyticsError) {
+        console.warn("Firebase analytics was skipped:", analyticsError);
+      }
+    }
+  } catch (error) {
+    console.error("Firebase initialization failed:", error);
+    window.surplusServeFirebase.error = error.message || "Firebase initialization failed.";
+  }
+}());

@@ -1,0 +1,75 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function profile() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function hasProfile() {
+      return signedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function role() {
+      return hasProfile() ? profile().data.role : "";
+    }
+
+    function isAdmin() {
+      return role() == "admin";
+    }
+
+    function isDonor() {
+      return role() == "donor";
+    }
+
+    function isReceiver() {
+      return role() == "receiver";
+    }
+
+    match /users/{userId} {
+      allow read: if signedIn() && (request.auth.uid == userId || isAdmin());
+
+      allow create: if signedIn()
+        && request.auth.uid == userId
+        && request.resource.data.role in ["donor", "receiver"]
+        && request.resource.data.email == request.auth.token.email;
+
+      allow update: if signedIn()
+        && request.auth.uid == userId
+        && request.resource.data.role == resource.data.role;
+
+      allow delete: if isAdmin();
+    }
+
+    match /donations/{donationId} {
+      allow read: if hasProfile();
+
+      allow create: if (isDonor() || isAdmin())
+        && request.resource.data.donorUid == request.auth.uid
+        && request.resource.data.status == "available"
+        && request.resource.data.receiver == null;
+
+      allow update: if isAdmin()
+        || (
+          isReceiver()
+          && resource.data.status == "available"
+          && request.resource.data.status == "booked"
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status", "receiver", "updatedAt"])
+          && request.resource.data.receiver.uid == request.auth.uid
+        )
+        || (
+          isDonor()
+          && resource.data.donorUid == request.auth.uid
+          && resource.data.status == "booked"
+          && request.resource.data.status == "completed"
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status", "completedAt", "updatedAt"])
+        );
+
+      allow delete: if isAdmin();
+    }
+  }
+}
